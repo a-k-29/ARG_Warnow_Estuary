@@ -1,26 +1,34 @@
 # ARG_Baltic_Coast
 ### Repository for storing Python scripts for processing and exploring patterns in antibiotic resistance genes distribution in aquatic habitats derived from metagenomic data
 
+This repository contains Python scripts used to investigate antibiotic resistance genes (ARGs) identified in metagenomic data. The workflow starts at the point where ARGs have been identified on co-assembly-derived contigs respectively the genes annotated on these contigs, and where metagenomic read mapping and genome binning have already been performed.
+For a detailed description of these processing steps (Co-assembly, Mapping, Binning), please refer to the Supplementary Information (SI) of the associated manuscript: “PLACEHOLDER”.
+
+To increase confidence in ARG annotation, ARGs were identified using multiple complementary approaches. RGI (Resistance Gene Identifier; [https://github.com/arpcard/rgi]) was applied to genes derived from co-assembly-based contigs, genes derived from per-sample assemblies, and clean metagenomic reads. In addition, DeepARG ([https://github.com/gaarangoa/deeparg]) was used to annotate ARGs on co-assembly-derived contigs and their predicted genes [Validation](#validation).
+
 #### Table of Contents
+[Data processing and quantification of RGI-annotated ARGs](#data-processing)
 [Data Description](#data-description)
-
-[Data Processing](#data-processing)
-
 [Data Exploration](#data-exploration)
+[Validation](#validation)
+
+## Data processing and quantification of RGI-annotated ARGs
+
+First, ARGs identified by RGI on genes predicted from co-assembly-derived contigs, together with gene quantification data generated during the metagenomic read-mapping procedure for each co-assembly batch, as well as plasmid and taxonomic classification data, were read in (`ARG_raw_processing_RGI.py`).
+
+The gene quantification data were first processed to obtain a common gene identifier format compatible with the RGI output. The datasets were then merged based on the gene ID, linking ARG annotations to their corresponding gene-level read counts. For each sample, raw ARG counts were normalized by gene length to obtain counts per kilobase. Based on these normalized counts, the relative abundance of each ARG was subsequently calculated in relation to the total ARG gene pool of the respective sample, thereby generating an ARG profile for each sample.
+
+In addition, information on the genetic context of each ARG was assigned based on the contig ID on which the corresponding gene was located. This included classification of the associated sequence as a eukaryotic or prokaryotic chromosome or as a plasmid. Taxonomic information was likewise merged with the ARG data based on the corresponding contig ID.
+
+The resulting ARG profiles, together with their associated genetic-context and taxonomic information, form the basis for the downstream analyses of ARG occurrence, abundance, taxonomic associations, and plasmid association.
+
+As the processing described above was performed separately for each co-assembly batch, the outputs from the individual batches were subsequently merged (`ARG_merge_and_prepare.py`). Using the gene quantification data, the relative abundance of each ARG within the total gene pool was then calculated, providing a measure of the overall abundance of each ARG relative to all genes in the respective sample.
+
+The resulting ARG dataset was additionally linked to the corresponding sample metadata. Finally, the data format was standardized and prepared for downstream analyses, including the conversion of relevant variables into appropriate formats such as `datetime` objects.
 
 ## Data Description
-Metagenomic sequencing was performed for a total of 522 water samples from the Warnow Estuary and the southern Baltic Sea coast (10 locations, 1 sample per week from Apri 2022- April 2023. The optimal sequencing depth was determined in a preceding pilot study.
 
-Quality filtering and trimming steps using bbduk and clumpify) included adapter and PhiX removal, quality trimming, and the removal of duplicate reads. The clean reads were then grouped into batches according to sample affiliation. These batches were defined based on sampling location and calendar season and were used for performing a co-assembly. To validate this location–season grouping, a clustering analysis was performed using Simka. Co-assembly for each location–season batch was carried out using MEGAHIT.
-
-Protein-coding genes were predicted on the resulting contigs using Prodigal. Antibiotic resistance genes (ARGs) were subsequently annotated using RGI (Resistance Gene Identifier). ARG abundances per sample were quantified by mapping reads back to the annotated contigs using Bowtie2.
-
-## Data Processing
-Only "perfect" and "strict" matches from the RGI output were used for downstream analysis. Mapping counts, combined with the RGI annotations, were first normalized by gene length to account for varying sequencing depth. These normalized values were then used to calculate relative abundances per sample.
-
-To estimate gene copies per cell (per-cell normalized abundance), we followed the approach described by [Salazar et al., 2019](https://www.sciencedirect.com/science/article/pii/S009286741931164X). For each sample, the median coverage of 10 single-copy housekeeping genes was calculated and summed per contig. These median values were then used to normalize raw counts, providing an approximate estimate of gene copies per ARG per cell.
+The final dataset based on 518 samples and contained 242 unique ARGs. After filtering out ARG observations with gene-length-normalized counts ≤ 3, the dataset contained a total of 311,507 ARG observations. These ARGs were associated with resistance to 49 distinct drug classes and represented 9 different resistance mechanisms. In total, 4,675 unique prokaryotic lineages carrying these ARGs were detected.
 
 ## Data Exploration
-The final dataset contained 243 unique ARGs, with a total of 825,032 ARG occurrences. These ARGs encoded resistances for 49 unique drug classes across 9 distinct resistance mechanisms. In total, 4,757 unique prokaryotic lineages carrying these ARGs were detected.
-
-To provide a first, broader overview of the data, we plotted the top 10 ARGs per location over the sampling year, their weekly distribution, and the top 10 ARG-carrying organisms per location averaged across the year (visualizing_basics.py).
+## Validation
