@@ -4,7 +4,7 @@
 This repository contains Python scripts used to investigate antibiotic resistance genes (ARGs) identified in metagenomic data. The workflow starts at the point where ARGs have been identified on co-assembly-derived contigs respectively the genes annotated on these contigs, and where metagenomic read mapping and genome binning have already been performed.
 For a detailed description of these processing steps (Co-assembly, Mapping, Binning), please refer to the Supplementary Information (SI) of the associated manuscript: “PLACEHOLDER”.
 
-To increase confidence in ARG annotation, ARGs were identified using multiple complementary approaches. RGI (Resistance Gene Identifier; [https://github.com/arpcard/rgi]) was applied to genes derived from co-assembly-based contigs, genes derived from per-sample assemblies, and clean metagenomic reads. In addition, DeepARG ([https://github.com/gaarangoa/deeparg]) was used to annotate ARGs on co-assembly-derived contigs and their predicted genes [Validation](#validation).
+To increase confidence in ARG annotation, ARGs were identified using multiple complementary approaches. RGI (Resistance Gene Identifier; [https://github.com/arpcard/rgi]) was applied to genes derived from co-assembly-based contigs, genes derived from per-sample assemblies, and clean metagenomic reads. In addition, DeepARG ([https://github.com/gaarangoa/deeparg]) was used to annotate ARGs on co-assembly-derived contigs and their predicted genes (Section [Validation](#validation)).
 
 #### Table of Contents
 - [Data processing and quantification of RGI-annotated ARGs](#data-processing) 
