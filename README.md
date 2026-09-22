@@ -31,4 +31,7 @@ The resulting ARG dataset was additionally linked to the corresponding sample me
 The final dataset based on 518 samples and contained 242 unique ARGs. After filtering out ARG observations with gene-length-normalized counts ≤ 3, the dataset contained a total of 311,507 ARG observations. These ARGs were associated with resistance to 49 distinct drug classes and represented 9 different resistance mechanisms. In total, 4,675 unique prokaryotic lineages carrying these ARGs were detected.
 
 ## Data Exploration
+
+To make the steps in our repository verifiable, a test dataset (`ARG_test_dataset.csv`) was created with the same columns resulting from the processing scripts (`ARG_raw_processing_RGI.py`, `ARG_merge_and_prepare.py`).
+
 ## Validation
