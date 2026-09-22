@@ -32,6 +32,6 @@ The final dataset based on 518 samples and contained 242 unique ARGs. After filt
 
 ## Data Exploration
 
-To make the steps in our repository verifiable, a test dataset (`ARG_test_dataset.csv`) was created with the same columns resulting from the processing scripts (`ARG_raw_processing_RGI.py`, `ARG_merge_and_prepare.py`).
+To make the steps in our repository transparent, a test dataset (`ARG_test_dataset.csv`) was created, which can be used to replicate the visualization code (PLACEHOLDER). The test dataset contains the same columns that the actual ARG dataset would have after the processing steps in `ARG_raw_processing_RGI.py` and `ARG_merge_and_prepare.py`).
 
 ## Validation
