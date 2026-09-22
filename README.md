@@ -7,10 +7,10 @@ For a detailed description of these processing steps (Co-assembly, Mapping, Binn
 To increase confidence in ARG annotation, ARGs were identified using multiple complementary approaches. RGI (Resistance Gene Identifier; [https://github.com/arpcard/rgi]) was applied to genes derived from co-assembly-based contigs, genes derived from per-sample assemblies, and clean metagenomic reads. In addition, DeepARG ([https://github.com/gaarangoa/deeparg]) was used to annotate ARGs on co-assembly-derived contigs and their predicted genes [Validation](#validation).
 
 #### Table of Contents
-[Data processing and quantification of RGI-annotated ARGs](#data-processing) 
-[Data Description](#data-description) 
-[Data Exploration](#data-exploration) 
-[Validation](#validation) 
+- [Data processing and quantification of RGI-annotated ARGs](#data-processing) 
+- [Data Description](#data-description) 
+- [Data Exploration](#data-exploration) 
+- [Validation](#validation) 
 
 ## Data processing and quantification of RGI-annotated ARGs
 
