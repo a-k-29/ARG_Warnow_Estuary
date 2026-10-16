@@ -298,6 +298,9 @@ def merge_counts_with_rgi(feature_counts_dict, rgi_dict, plasmids, taxonomy, out
 
             # Another visual check
             print('ARG profile after aggregation:', arg_profile.head(5))
+            
+            # exclude ARGs with a normalized gene length count < 3
+            arg_profile = arg_profile[arg_profile['counts_normalized_gene_length'] >= 3].copy()
 
             # calculate relative abundance per sample based on CPK-normalized values
             # This expresses each ARG as a fraction of the total ARG abundance in a sample
