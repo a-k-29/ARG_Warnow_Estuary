@@ -37,12 +37,9 @@ observed_det <- function(rel, depth, k = 2, detect_rel = NULL) {
 draw_null <- function(q) matrix(rbinom(length(q), 1, q), nrow(q), ncol(q))
 
 ###############
-##load the data
-
-
 ## Load co-assembly RGI annotation table
 arg_df <- read.csv(
-  "C:/Users/akujat/OneDrive/Desktop/phd_partII/Antibiotica_Resistance_Genes/Data/all_ARG_profiles_taxonomy_date_total_gene_quant.csv",
+  "all_ARG_profiles_taxonomy_date_total_gene_quant.csv",
   stringsAsFactors = FALSE
 )
 ## Remove T samples (sample IDs starting with s_xx_T)
@@ -107,7 +104,6 @@ arg_mat <- as.matrix(arg_mat)
 storage.mode(arg_mat) <- "numeric"
 
 ## Basic checks
-## Basic checks
 cat("Number of samples:", nrow(arg_mat), "\n")
 cat("Number of unique ARGs:", ncol(arg_mat), "\n")
 
@@ -163,7 +159,7 @@ global_test_result$padj <- p.adjust(global_test_result$p, method = "BH")
 
 write.csv(
   global_test_result,
-  "C:/Users/akujat/OneDrive/Desktop/phd_partII/Antibiotica_Resistance_Genes/Data/rgi_reads/read_based_val_R/RGI_CO_ass_based_global_test_result.csv",
+  "RGI_CO_ass_based_global_test_result.csv",
   row.names = FALSE
 )
 
@@ -221,16 +217,16 @@ test_site_representation <- function(rel, depth, site, k = 2, detect_rel = NULL,
 site_test_results <- test_site_representation(arg_rel, rowSums(arg_mat), 
                                               translate_locations(substr(rownames(arg_mat), 2, 3)), 
                                               k=3, nsim = 999)
-#site_test_results = site_test_results[site_test_results$padj < 0.05, ]
 #write.csv(site_test_results, "./data/stats/site_test_result.csv")
 
 print(site_test_results)
+
 ##############
 ## resampling test to establish whether the observed distributions of biological 
 #properties are significantly over/underrepresented in the core and/or transient fraction
 
-arg_data_pathogen = read.csv("C:/Users/akujat/OneDrive/Desktop/phd_partII/Antibiotica_Resistance_Genes/Data/ARG_df_filtered_pathogens_bins_growth_rate.csv", row.names = 1)
-arg_data = read.csv("C:/Users/akujat/OneDrive/Desktop/phd_partII/Antibiotica_Resistance_Genes/Data/all_ARG_profiles_taxonomy_date_total_gene_quant.csv", row.names = 1)
+arg_data_pathogen = read.csv("ARG_df_filtered_pathogens_bins_growth_rate.csv", row.names = 1)
+arg_data = read.csv("all_ARG_profiles_taxonomy_date_total_gene_quant.csv", row.names = 1)
 
 
 arg_data_pathogen$ARG_class[arg_data_pathogen$ARG_class == "Rare"] <- "Transient"
@@ -239,8 +235,8 @@ arg_data_pathogen$in_bin   <- as.logical(arg_data_pathogen$in_bin)
 
 head(arg_data) 
 head(arg_data_pathogen)
-# 
-## ---------------------------------------------------------------------------
+ 
+#####
 quantify_properties <- function(arg_df, set = c("all", "bin")) {
   set <- match.arg(set)
   if (set == "all") {
@@ -258,15 +254,8 @@ quantify_properties <- function(arg_df, set = c("all", "bin")) {
       mean_growth   = mean(arg_df$growth_rate, na.rm = TRUE))
   }
 }
-# 
-# ## ---------------------------------------------------------------------------
-# ## ARG-level abundance matching
-# ## ---------------------------------------------------------------------------
-# ## Each ARG gets one abundance value; ARGs are binned by abundance quantiles.
-# ## A null set is drawn by taking, from each bin, as many ARGs as the observed
-# ## set has there -- then ALL rows (contigs) of those ARGs are used.
-# ## This holds abundance fixed, so instance count, contig length and coverage
-# ## are matched on both sides.
+
+### ARG-level abundance matching
 
 make_arg_table <- function(arg_df, n_bins = 10) {
   ab <- tapply(arg_df$rel_abundance_ARG_pool, arg_df$Best_Hit_ARO,
@@ -325,19 +314,18 @@ test_property_significance <- function(arg_df, focal_class, set = c("all", "bin"
   res
 }
 
-## ---------------------------------------------------------------------------
-## beide Modelle für eine Klasse laufen lassen
+## run the models for both ARG classes
 run_both_models <- function(arg_data, focal_class, iters = 999) {
-  # (a) alle ARGs
+  # (a) all ARGs
   res_all <- test_property_significance(arg_data, focal_class, set = "all", iters = iters)
-  # (b) nur ARGs in Bins: Pool und Nullverteilung nur aus diesen Zeilen
+  # (b) only ARGs in bins
   arg_bin <- arg_data[arg_data$in_bin, ]
   res_bin <- test_property_significance(arg_bin, focal_class, set = "bin", iters = iters)
   
   res_all$model <- "all ARGs"
   res_bin$model <- "ARGs in bins"
   res <- rbind(res_all, res_bin)
-  res$padj <- p.adjust(res$p, "BH")   # BH über alle Eigenschaften der Klasse, wie vorher
+  res$padj <- p.adjust(res$p, "BH")   
   res
 }
 
@@ -345,6 +333,6 @@ res_trans <- run_both_models(arg_data_pathogen, "Transient")
 res_core  <- run_both_models(arg_data_pathogen, "Core")
 print(res_trans)
 print(res_core)
-# write.csv(res_trans, "./data/stats/resampling_test_transient.csv")
-# write.csv(res_core, "./data/stats/resampling_test_core.csv")
+# write.csv(res_trans, "resampling_test_transient.csv")
+# write.csv(res_core, "resampling_test_core.csv")
 
