@@ -37,12 +37,10 @@ observed_det <- function(rel, depth, k = 2, detect_rel = NULL) {
 draw_null <- function(q) matrix(rbinom(length(q), 1, q), nrow(q), ncol(q))
 
 ###############
-##load the data
-
 ## Load read-based count matrix
 
 arg_mat <- read.delim(
-  "C:/Users/akujat/OneDrive/Desktop/phd_partII/Antibiotica_Resistance_Genes/Outputs/read_based_validation/arg_count_matrix_80.tsv",
+  "arg_count_matrix.tsv",
   row.names = 1,
   check.names = FALSE
 )
@@ -114,12 +112,12 @@ global_test_result$padj <- p.adjust(global_test_result$p, method = "BH")
 
 write.csv(
   global_test_result,
-  "C:/Users/akujat/OneDrive/Desktop/phd_partII/Antibiotica_Resistance_Genes/Data/rgi_reads/read_based_val_R/read_based_global_test_result.csv",
+  "read_based_global_test_result.csv",
   row.names = FALSE
 )
 
 print(global_test_result)
-##TODO: Print out number of core and rare unique args
+
 ###############
 ## analysis per site
 
@@ -172,7 +170,7 @@ test_site_representation <- function(rel, depth, site, k = 2, detect_rel = NULL,
 site_test_results <- test_site_representation(arg_rel, rowSums(arg_mat), 
                                               translate_locations(substr(rownames(arg_mat), 2, 3)), 
                                               k=3, nsim = 999)
-#site_test_results = site_test_results[site_test_results$padj < 0.05, ]
+
 #write.csv(site_test_results, "./data/stats/site_test_result.csv")
 
 print(site_test_results)
