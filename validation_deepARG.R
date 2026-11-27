@@ -19,7 +19,7 @@ translate_locations = function(vector_of_locations){
 null_q <- function(rel, depth, k = 2, detect_rel = NULL) {
   stopifnot(length(depth) == nrow(rel), all(depth > 0))
   p   <- colSums(rel * depth) / sum(depth)       # depth-weighted mean = pooled
-  lam <- outer(depth, p)                         # expected reads, samples x ARGs
+  lam <- outer(depth, p)                        
   kk  <- .kvec(depth, k, detect_rel)
   1 - ppois(kk - 1, lam)                         # kk recycles down columns
 }
@@ -37,14 +37,10 @@ observed_det <- function(rel, depth, k = 2, detect_rel = NULL) {
 draw_null <- function(q) matrix(rbinom(length(q), 1, q), nrow(q), ncol(q))
 
 ###############
-##load the data
+## Load deepARG count matrix
+deep <- read.csv("sample_vs_args_per_cell_with_bins_with_tax_deepARG_growth_rate.csv", check.names = FALSE)
 
-## Load read-based count matrix
-
-deep <- read.csv("C:/Users/akujat/OneDrive/Desktop/phd_partII/Antibiotica_Resistance_Genes/Data/ARG_per_sample_quant_deeparg.csv", check.names = FALSE)  # bzw. read.csv
-                                                                       
-# ggf. dieselbe Filterung wie bei der _80-Matrix (z.B. probability/identity)
-## Apply the same probability threshold as before
+## Apply the same probability threshold as before to test whether the filtering was working
 deep$probability <- as.numeric(as.character(deep$probability))
 deep <- deep[!is.na(deep$probability) & deep$probability >= 0.8, ]
 
@@ -52,8 +48,8 @@ deep <- deep[!is.na(deep$probability) & deep$probability >= 0.8, ]
 deep$sample_short <- as.character(deep$sample_short)
 deep <- deep[grepl("^s[0-9]{1,2}M", deep$sample_short), ]
 
-deep <- deep[, colnames(deep) != "", drop = FALSE]     # leere Indexspalte entfernen
-colnames(deep)[colnames(deep) == "#ARG"] <- "ARG_name"
+deep <- deep[, colnames(deep) != "", drop = FALSE]     # remove empty index column
+colnames(deep)[colnames(deep) == "X.ARG"] <- "ARG_name"
 colnames(deep)  
 
 ## Prepare ARG names and normalized values
@@ -77,7 +73,7 @@ sample_levels <- unique(deep$sample_short)
 ## Keep only contig-level normalized values > 3
 n_before <- nrow(deep)
 
-deep <- deep[deep$normalized > 3, ]
+deep <- deep[deep$normalized >= 3, ]
 
 ## Preserve all eligible samples, including samples with no retained ARGs
 deep$sample_short <- factor(
@@ -111,12 +107,12 @@ if (anyNA(arg_mat)) {
 }
 
 if (any(arg_mat < 0)) {
-  stop("Negative read counts found.")
+  stop("Negative counts found.")
 }
 
 ## Check sample rows
 if (any(rowSums(arg_mat) == 0)) {
-  stop("At least one sample has zero ARG-mapped reads.")
+  stop("At least one sample has zero ARG entry.")
 }
 
 ## Relative ARG abundance per sample
@@ -166,7 +162,7 @@ global_test_result$padj <- p.adjust(global_test_result$p, method = "BH")
 
 write.csv(
   global_test_result,
-  "C:/Users/akujat/OneDrive/Desktop/phd_partII/Antibiotica_Resistance_Genes/Data/rgi_reads/read_based_val_R/read_based_global_test_result.csv",
+  "deepARG_based_global_test_result.csv",
   row.names = FALSE
 )
 
@@ -225,31 +221,78 @@ site_test_results <- test_site_representation(arg_rel, rowSums(arg_mat),
                                               translate_locations(substr(rownames(arg_mat), 2, 3)), 
                                               k=3, nsim = 999)
 #site_test_results = site_test_results[site_test_results$padj < 0.05, ]
-#write.csv(site_test_results, "./data/stats/site_test_result.csv")
 
 print(site_test_results)
 ##############
 ## resampling test to establish whether the observed distributions of biological 
 #properties are significantly over/underrepresented in the core and/or transient fraction
 
-#arg_data = read.csv("C:/Users/akujat/OneDrive/Desktop/phd_partII/Antibiotica_Resistance_Genes/Data/all_ARG_profiles_taxonomy_date_total_gene_quant_deeparg.csv", row.names = 1)
 ##############
 ## resampling test (deepARG)
 ##  (a) all ARGs:      unique_args, mean_rel_abundance, unique_classes, entropy, frac_plasmid, frac_virus
 ##  (b) ARGs in bins:  frac_pathogen (+ mean_growth, sobald growth_rate vorhanden)
 
-## Spaltennamen, die die Funktionen benutzen
+## prepare column names
 COL_ARG   <- "ARG_name"
 COL_CLASS <- "predicted_ARG.class"
 COL_ABUND <- "ARG_relative_abundance"
 
+## load data with pathogen annotations
 arg_data_pathogen <- read.csv(
-  "C:/Users/akujat/OneDrive/Desktop/phd_partII/Antibiotica_Resistance_Genes/Paper_drafts/ARG_df_filtered_pathogens_deepARG.csv",
+  "ARG_df_filtered_pathogens_deepARG.csv",
   row.names = 1
 )
-arg_data_gr <- read.csv("C:/Users/akujat/Downloads/sample_vs_args_per_cell_with_bins_with_tax_deepARG_growth_rate.csv")
+colnames(arg_data_pathogen)[colnames(arg_data_pathogen) == "X.ARG"] <- "ARG_name"
 head(arg_data_pathogen)
-head(arg_data_gr)
+
+
+## Add growth rates from deep to pathogen dataset
+
+## Check that the matching columns exist
+stopifnot(all(c("ARG_name", "Geneid_full", "growth_rate") %in% colnames(deep)))
+stopifnot(all(c("ARG_name", "Geneid_full") %in% colnames(arg_data_pathogen)))
+
+## Prepare growth rate lookup (one value per ARG-host association)
+growth_lookup <- unique(
+  deep[, c("ARG_name", "Geneid_full", "growth_rate")]
+)
+
+growth_lookup$growth_rate <- as.numeric(
+  as.character(growth_lookup$growth_rate)
+)
+
+growth_lookup <- growth_lookup[
+  !is.na(growth_lookup$Geneid_full) &
+    growth_lookup$Geneid_full != "" &
+    !is.na(growth_lookup$growth_rate),
+]
+
+## Check whether each ARG-host association has only one growth rate
+check_gr <- aggregate(
+  growth_rate ~ ARG_name + Geneid_full,
+  data = growth_lookup,
+  FUN = function(x) length(unique(x))
+)
+
+stopifnot(all(check_gr$growth_rate == 1))
+
+deep$ARG_name <- trimws(as.character(deep$ARG_name))
+deep$Geneid_full <- trimws(as.character(deep$Geneid_full))
+
+arg_data_pathogen$ARG_name <- trimws(as.character(arg_data_pathogen$ARG_name))
+arg_data_pathogen$Geneid_full <- trimws(as.character(arg_data_pathogen$Geneid_full))
+
+## Merge growth rates into pathogen dataset
+arg_data_pathogen <- merge(
+  arg_data_pathogen,
+  growth_lookup,
+  by = c("ARG_name", "Geneid_full"),
+  all.x = TRUE
+)
+
+## Check
+summary(arg_data_pathogen$growth_rate)
+sum(!is.na(arg_data_pathogen$growth_rate))
 
 print(any(arg_data_pathogen$probability < 0.8, na.rm = TRUE))
 
@@ -266,57 +309,87 @@ arg_data_pathogen <- arg_data_pathogen[
     grepl("^s[0-9]{1,2}M", arg_data_pathogen$sample_short) &
     arg_data_pathogen$counts_normalized_gene_length > 3, ]
 
-
-
-
 ## Keep only ARGs associated with binned genomes
 arg_data_gr_only <- arg_data_pathogen[
   arg_data_pathogen$in_bin == TRUE &
     !is.na(arg_data_pathogen$growth_rate) &
-    !is.na(arg_data_pathogen$user_genome) &
-    arg_data_pathogen$user_genome != "",
+    !is.na(arg_data_pathogen$Geneid_full) &
+    arg_data_pathogen$Geneid_full != "",
 ]
 
-## ARG_class mit der Prävalenz aus dem globalen Test abgleichen (arg_mat von oben)
 prev <- colMeans(arg_mat > 0)
 cls  <- ifelse(prev >= .95, "Core", ifelse(prev <= .05, "Transient", "Intermediate"))
 cls_py <- tapply(arg_data_pathogen$ARG_class, arg_data_pathogen$ARG_name, function(x) x[1])
 table(Python = cls_py[names(cls)], R = cls, useNA = "ifany")
-## Wenn die Tabelle nicht deckungsgleich ist, die R-Klassen übernehmen:
-# arg_data_pathogen$ARG_class <- cls[arg_data_pathogen$ARG_name]
 
-## nur die gebrauchten Spalten behalten (schneller)
-keep <- intersect(c("ARG_name", "ARG_class", "predicted_ARG.class", "dmc_classification",
+## keep only needed columns
+keep <- intersect(c("ARG_name", "ARG_class", "Geneid_full", "predicted_ARG.class", "dmc_classification",
                     "ARG_relative_abundance", "pathogen", "in_bin", "growth_rate"),
                   colnames(arg_data_pathogen))
 arg_data_pathogen <- arg_data_pathogen[, keep]
 
 table(arg_data_pathogen$ARG_class)
 table(arg_data_pathogen$in_bin)
-table(arg_data_pathogen$dmc_classification)      # gibt es "prokaryote_virus"?
+table(arg_data_pathogen$dmc_classification)      
 
-## ---------------------------------------------------------------------------
 quantify_properties <- function(arg_df, set = c("all", "bin")) {
   set <- match.arg(set)
+  
   if (set == "all") {
+    
     p <- table(arg_df[[COL_CLASS]])
     p <- p[p > 0] / sum(p)
+    
     dmc <- arg_df$dmc_classification
-    c(unique_args        = length(unique(arg_df[[COL_ARG]])),
+    
+    c(
+      unique_args        = length(unique(arg_df[[COL_ARG]])),
       mean_rel_abundance = mean(arg_df[[COL_ABUND]], na.rm = TRUE),
       unique_classes     = length(unique(arg_df[[COL_CLASS]])),
       entropy_drug_class = -sum(p * log(p)),
       frac_plasmid       = mean(dmc == "plasmid", na.rm = TRUE),
-      frac_virus         = mean(dmc == "prokaryote_virus", na.rm = TRUE))
+      frac_virus         = mean(dmc == "prokaryote_virus", na.rm = TRUE)
+    )
+    
   } else {
-    out <- c(frac_pathogen = sum(arg_df$pathogen, na.rm = TRUE) / sum(arg_df$in_bin, na.rm = TRUE))
-    if ("growth_rate" %in% colnames(arg_df))
-      out <- c(out, mean_growth = mean(arg_df$growth_rate, na.rm = TRUE))
+    
+    out <- c(
+      frac_pathogen = sum(arg_df$pathogen, na.rm = TRUE) /
+        sum(arg_df$in_bin, na.rm = TRUE)
+    )
+    
+    if ("growth_rate" %in% colnames(arg_df)) {
+      
+      # One growth rate per ARG-host association
+      gr <- unique(
+        arg_df[
+          !is.na(arg_df$growth_rate) &
+            !is.na(arg_df$Geneid_full) &
+            arg_df$Geneid_full != "",
+          c("ARG_name", "Geneid_full", "growth_rate")
+        ]
+      )
+      
+      # Average host growth rate per ARG
+      gr_per_arg <- tapply(
+        gr$growth_rate,
+        gr$ARG_name,
+        mean,
+        na.rm = TRUE
+      )
+      
+      # Mean across ARGs (each ARG receives equal weight)
+      out <- c(
+        out,
+        mean_growth = mean(gr_per_arg, na.rm = TRUE)
+      )
+    }
+    
     out
   }
 }
 
-## ---------------------------------------------------------------------------
+######
 make_arg_table <- function(arg_df, n_bins = 10) {
   ab <- tapply(arg_df[[COL_ABUND]], arg_df[[COL_ARG]], mean, na.rm = TRUE)
   br <- unique(quantile(ab, seq(0, 1, length.out = n_bins + 1), na.rm = TRUE))
@@ -359,7 +432,7 @@ test_property_significance <- function(arg_df, focal_class, set = c("all", "bin"
     arg_df[arg_df[[COL_ARG]] %in% sel, ]
   }
   
-  ## matrix(): bleibt auch bei nur einer Eigenschaft eine Matrix
+#######
   null_mat <- matrix(replicate(iters, quantify_properties(draw(), set)),
                      nrow = length(observed))
   
@@ -378,7 +451,7 @@ test_property_significance <- function(arg_df, focal_class, set = c("all", "bin"
   res
 }
 
-## ---------------------------------------------------------------------------
+## run models
 run_both_models <- function(arg_data, focal_class, iters = 999) {
   res_all <- test_property_significance(arg_data, focal_class, set = "all", iters = iters)
   arg_bin <- arg_data[which(arg_data$in_bin), ]
@@ -387,11 +460,11 @@ run_both_models <- function(arg_data, focal_class, iters = 999) {
   res_all$model <- "all ARGs"
   res_bin$model <- "ARGs in bins"
   res <- rbind(res_all, res_bin)
-  res$padj <- p.adjust(res$p, "BH")   # BH über alle Eigenschaften der Klasse
+  res$padj <- p.adjust(res$p, "BH")   # BH over all properties of ARG class
   res
 }
 
-## erst ein Testlauf, dann der echte
+## first a test run, then the actual modeling
 system.time(test <- run_both_models(arg_data_pathogen, "Core", iters = 10))
 print(test)
 
@@ -399,6 +472,3 @@ res_trans <- run_both_models(arg_data_pathogen, "Transient")
 res_core  <- run_both_models(arg_data_pathogen, "Core")
 print(res_trans)
 print(res_core)
-
-
-
