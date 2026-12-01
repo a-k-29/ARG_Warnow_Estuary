@@ -11,7 +11,6 @@ For general methodological details concerning data processing, ARG normalization
 #### Table of Contents
 - [Data processing and quantification of RGI-annotated ARGs](#data-processing) 
 - [Data Description](#data-description) 
-- [Data Exploration](#data-exploration) 
 - [Validation](#validation) 
 
 ## Data processing and quantification of RGI-annotated ARGs
@@ -33,11 +32,6 @@ Growth rate estimation of the ARG asscoated bins was performed with `estimate_gr
 ## Data Description
 
 The final dataset based on 518 samples and contained 242 unique ARGs. After filtering out ARG observations with gene-length-normalized counts ≤ 3, the dataset contained a total of 311,507 ARG observations. These ARGs were associated with resistance to 27 distinct drug classes and represented 9 different resistance mechanisms. In total, 4,675 unique prokaryotic lineages carrying these ARGs were detected.
-
-## Data Exploration
-
-To make the steps in our repository transparent, a test dataset (`ARG_test_dataset.csv`) was created, which can be used to replicate the visualization code (PLACEHOLDER). The test dataset contains the same columns that the actual ARG dataset would have after the processing steps in `ARG_raw_processing_RGI.py` and `ARG_merge_and_prepare.py`.
-(TODO)
 
 ## Validation
 
